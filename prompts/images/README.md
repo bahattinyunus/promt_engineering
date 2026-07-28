@@ -4,6 +4,10 @@
 
 Midjourney, DALL-E 3 ve Stable Diffusion gibi metinden-görsele (text-to-image) modelleri için tasarlanmış promptlar.
 
+### Hızlı Bağlantılar
+- [Midjourney Fotogerçekçi](./midjourney-fotogercekci.md) - Kamera, lens, ışık detayları içeren yüksek gerçekçilikte görsel üretimi.
+- [DALL-E 3 Modern Logo Tasarımcısı](./dalle-modern-logo.md) - Vektörel, minimalist ve kurumsal kimlik logoları.
+
 ### Desteklenen Modeller
 - Midjourney v6
 - DALL-E 3
