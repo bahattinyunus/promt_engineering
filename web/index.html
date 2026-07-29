@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Prompt Hub - Yapay Zeka Prompt Yöneticisi</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div>
+                    <h1>AI Prompt Hub</h1>
+                    <p class="tagline">İstem Mühendisliği Kontrol Paneli</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn-icon" title="Tema Değiştir">
+                    <i class="fa-solid fa-sun"></i>
+                </button>
+                <a href="../" class="btn btn-secondary btn-sm" title="Repo Anasayfası">
+                    <i class="fa-brands fa-github"></i> GitHub
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Body -->
+        <div class="app-body">
+            <!-- Sidebar -->
+            <aside class="app-sidebar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Prompt şablonlarında ara...">
+                </div>
+
+                <div class="filter-section">
+                    <h3>Kategoriler</h3>
+                    <div class="category-filters">
+                        <button class="filter-btn active" data-category="all">
+                            <i class="fa-solid fa-border-all"></i> Tümü
+                        </button>
+                        <button class="filter-btn" data-category="coding">
+                            <i class="fa-solid fa-code"></i> Kodlama
+                        </button>
+                        <button class="filter-btn" data-category="images">
+                            <i class="fa-solid fa-image"></i> Görsel
+                        </button>
+                        <button class="filter-btn" data-category="productivity">
+                            <i class="fa-solid fa-chart-line"></i> Üretkenlik
+                        </button>
+                        <button class="filter-btn" data-category="writing">
+                            <i class="fa-solid fa-pen-nib"></i> Yazarlık
+                        </button>
+                    </div>
+                </div>
+
+                <div class="prompt-list-wrapper">
+                    <h3>Şablonlar (<span id="prompt-count">0</span>)</h3>
+                    <ul id="prompt-list" class="prompt-list">
+                        <!-- JS ile doldurulacak -->
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="app-main-content">
+                <div id="no-selection" class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="fa-solid fa-arrow-left-long"></i>
+                    </div>
+                    <h2>Lütfen Bir Prompt Şablonu Seçin</h2>
+                    <p>Sol taraftaki listeden bir şablon seçerek detaylarını görüntüleyebilir, değişkenleri doldurabilir ve anında yapay zeka modelleriyle kullanmaya başlayabilirsiniz.</p>
+                </div>
+
+                <div id="prompt-detail-view" class="prompt-detail-view hidden">
+                    <!-- Üst Meta Bilgileri -->
+                    <div class="detail-header">
+                        <div class="title-row">
+                            <h2 id="prompt-title">Uzman Python Geliştirici Promptu</h2>
+                            <span id="prompt-category-badge" class="badge">Kodlama</span>
+                        </div>
+                        <p id="prompt-description">Python 3 best practice'lerine göre temiz, performanslı, PEP 8 uyumlu ve tip ipuçları içeren kodlar yazmak için kullanılır.</p>
+                        
+                        <div class="meta-row">
+                            <div class="meta-item">
+                                <span class="meta-label"><i class="fa-solid fa-microchip"></i> Önerilen Modeller:</span>
+                                <span id="prompt-models" class="meta-value">GPT-4, Claude 3.5 Sonnet</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Çalışma Alanı: Girişler ve Önizleme Grid -->
+                    <div class="workspace-grid">
+                        <!-- Değişken Doldurma Formu -->
+                        <div class="variables-section">
+                            <div class="section-title">
+                                <h3><i class="fa-solid fa-sliders"></i> Değişkenleri Doldurun</h3>
+                                <p class="section-subtitle">Bu prompt dinamik alanlar içeriyor. Değerleri girdikçe çıktı anlık olarak güncellenir.</p>
+                            </div>
+                            <div id="variables-form" class="variables-form">
+                                <!-- JS ile dinamik inputlar eklenecek -->
+                            </div>
+                        </div>
+
+                        <!-- Önizleme ve Kopyalama Bölümü -->
+                        <div class="preview-section">
+                            <div class="section-title">
+                                <h3><i class="fa-solid fa-eye"></i> Canlı Önizleme</h3>
+                                <p class="section-subtitle">Kopyalamaya veya indirmeye hazır nihai prompt çıktısı.</p>
+                            </div>
+                            
+                            <div class="preview-container">
+                                <pre id="preview-output" class="preview-output"></pre>
+                                
+                                <div class="preview-actions">
+                                    <button id="btn-copy" class="btn btn-primary">
+                                        <i class="fa-solid fa-copy"></i> Panoya Kopyala
+                                    </button>
+                                    <button id="btn-download" class="btn btn-secondary">
+                                        <i class="fa-solid fa-download"></i> İndir (.txt)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- İpuçları Kartı -->
+                    <div id="tips-card" class="tips-card hidden">
+                        <div class="tips-header">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            <h4>Kullanım İpuçları</h4>
+                        </div>
+                        <div id="prompt-tips" class="tips-content">
+                            <!-- JS ile doldurulacak -->
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="toast-message">Panoya Kopyalandı!</span>
+    </div>
+
+    <!-- Scripts -->
+    <script src="prompts_data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

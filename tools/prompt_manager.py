@@ -7,6 +7,19 @@ import re
 import platform
 import subprocess
 import argparse
+import json
+
+# Terminal kodlama sorunlarını önlemek için encoding ayarı (özellikle Windows için)
+if sys.stdout.encoding != 'utf-8':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+if sys.stderr.encoding != 'utf-8':
+    try:
+        sys.stderr.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
 
 # ANSI Renk Kodları
 HAS_TTY = sys.stdout.isatty()
@@ -56,8 +69,8 @@ def list_prompts(root_dir):
     """Dizindeki tüm markdown prompt dosyalarını bulur."""
     prompts = []
     for root, dirs, files in os.walk(root_dir):
-        # tools, .git ve assets klasörlerini atla
-        if any(x in root.split(os.sep) for x in ['tools', '.git', 'assets', '.gemini']):
+        # tools, .git, web ve assets klasörlerini atla
+        if any(x in root.split(os.sep) for x in ['tools', '.git', 'assets', '.gemini', 'web']):
             continue
         for file in files:
             if file.endswith(".md") and file != "README.md" and file != "CONTRIBUTING.md" and file != "CODE_OF_CONDUCT.md":
@@ -146,9 +159,6 @@ def show_prompt_detail(prompt_info, fill_vars=True):
         # Kopyalama seçeneği
         copy_choice = input("\n📋 Bu prompt içeriğini panoya kopyalamak ister misiniz? (E/h): ").strip().lower()
         if copy_choice in ['', 'e', 'yes', 'y']:
-            # Sadece "## Prompt" kısmından sonraki alıntı işaretlerini temizleyerek kopyalayabiliriz,
-            # veya tüm dosya içeriğini kopyalayabiliriz. Kullanıcı için en ideali gerçek prompt kısmını kopyalamaktır.
-            # Ancak tüm dosyayı kopyalamak da bir seçenektir. Gelişmiş olarak gerçek promptu çıkaralım:
             prompt_text = extract_raw_prompt(copied_content)
             if copy_to_clipboard(prompt_text):
                 print(colorize("\n✨ Prompt başarıyla panoya kopyalandı! Doğrudan yapay zekaya yapıştırabilirsiniz.", BOLD + GREEN))
@@ -196,6 +206,24 @@ def extract_raw_prompt(markdown_content):
             
     return '\n'.join(cleaned_lines).strip()
 
+def extract_tips(markdown_content):
+    """Markdown içeriğinden '## İpuçları' altındaki satırları ayıklar."""
+    lines = markdown_content.split('\n')
+    tips_lines = []
+    in_tips_section = False
+    
+    for line in lines:
+        if line.startswith('## İpuçları'):
+            in_tips_section = True
+            continue
+        elif in_tips_section and line.startswith('## '):
+            break
+        
+        if in_tips_section:
+            tips_lines.append(line)
+            
+    return '\n'.join(tips_lines).strip()
+
 def search_prompts(prompts, query):
     """Prompt listesi içinde arama yapar (dosya adı, başlık, açıklama ve dosya içeriğinde)."""
     results = []
@@ -220,6 +248,197 @@ def search_prompts(prompts, query):
             
     return results
 
+def slugify(text):
+    """Metni dosya adı olmaya uygun hale getirir (Tüm karakterleri küçük harfe çevirir, boşlukları tire yapar)."""
+    # Türkçe karakter dönüştürme
+    translations = {
+        'ı': 'i', 'İ': 'i', 'ş': 's', 'Ş': 's', 'ğ': 'g', 'Ğ': 'g',
+        'ü': 'u', 'Ü': 'u', 'ö': 'o', 'Ö': 'o', 'ç': 'c', 'Ç': 'c'
+    }
+    for search, replace in translations.items():
+        text = text.replace(search, replace)
+    text = text.lower()
+    text = re.sub(r'[^a-z0-9\s-]', '', text)
+    text = re.sub(r'[\s-]+', '-', text)
+    return text.strip('-')
+
+def build_web(root_dir):
+    """Tüm prompt şablonlarını web/prompts_data.js dosyasına derler."""
+    prompts = list_prompts(root_dir)
+    compiled_data = []
+    
+    for p in prompts:
+        try:
+            with open(p['path'], 'r', encoding='utf-8') as f:
+                content = f.read()
+            
+            # Ek meta verileri çıkar
+            model = ""
+            for line in content.split('\n'):
+                if line.startswith("**Model:**"):
+                    model = line.replace("**Model:**", "").strip()
+                    break
+            
+            placeholders = extract_placeholders(content)
+            raw_prompt = extract_raw_prompt(content)
+            tips = extract_tips(content)
+            
+            compiled_data.append({
+                'category': p['category'],
+                'file_name': p['file_name'],
+                'title': p['title'],
+                'description': p['description'],
+                'model': model,
+                'placeholders': placeholders,
+                'raw_prompt': raw_prompt,
+                'tips': tips
+            })
+        except Exception as e:
+            print(colorize(f"Hata ({p['file_name']}): {e}", RED))
+            
+    web_dir = os.path.join(root_dir, 'web')
+    if not os.path.exists(web_dir):
+        os.makedirs(web_dir)
+        
+    js_path = os.path.join(web_dir, 'prompts_data.js')
+    try:
+        json_str = json.dumps(compiled_data, ensure_ascii=False, indent=2)
+        js_content = f"// Bu dosya otomatik oluşturulmuştur. Manuel düzenlemeyin.\nconst PROMPTS_DATA = {json_str};\n"
+        with open(js_path, 'w', encoding='utf-8') as f:
+            f.write(js_content)
+        print(colorize(f"\n✨ Web verileri başarıyla derlendi: {js_path}", BOLD + GREEN))
+        return True
+    except Exception as e:
+        print(colorize(f"Derleme hatası: {e}", RED))
+        return False
+
+def create_prompt_interactively(root_dir):
+    """Kullanıcıyı yönlendirerek interaktif şekilde yeni bir prompt dosyası oluşturur."""
+    print(colorize("\n🆕 Yeni Prompt Şablonu Oluşturucu", BOLD + GREEN))
+    print(colorize("Çıkmak için Ctrl+C tuşlarına basabilirsiniz.\n", YELLOW))
+    
+    try:
+        # 1. Kategori seçimi
+        categories = ['coding', 'images', 'productivity', 'writing']
+        print(colorize("📁 Kategori Seçin:", BOLD))
+        for idx, cat in enumerate(categories):
+            print(f"{idx + 1}. {cat}")
+        print(f"{len(categories) + 1}. [Yeni Kategori Oluştur]")
+        
+        cat_choice = input("\nSeçiminiz: ").strip()
+        if cat_choice.isdigit():
+            cat_idx = int(cat_choice) - 1
+            if 0 <= cat_idx < len(categories):
+                category = categories[cat_idx]
+            elif cat_idx == len(categories):
+                category = input("Yeni kategori adı (İngilizce küçük harflerle, örn: education): ").strip().lower()
+                category = slugify(category)
+            else:
+                print(colorize("Geçersiz seçim. Varsayılan olarak 'coding' seçildi.", YELLOW))
+                category = 'coding'
+        else:
+            category = 'coding'
+            
+        # 2. Meta Bilgileri
+        title = input(f"📝 {colorize('Prompt Başlığı', BOLD)}: ").strip()
+        if not title:
+            print(colorize("Hata: Başlık boş olamaz.", RED))
+            return
+            
+        description = input(f"ℹ️ {colorize('Açıklama', BOLD)}: ").strip()
+        model = input(f"🤖 {colorize('Önerilen Model', BOLD)} (örn: GPT-4, Claude 3.5): ").strip()
+        
+        # 3. Prompt İçeriği
+        print(colorize("\n💬 Prompt İçeriğini Girin (Bitirmek için yeni satırda 'END' yazın):", BOLD))
+        prompt_lines = []
+        while True:
+            line = input()
+            if line.strip() == 'END':
+                break
+            prompt_lines.append(line)
+        prompt_content = '\n'.join(prompt_lines).strip()
+        
+        if not prompt_content:
+            print(colorize("Hata: Prompt içeriği boş olamaz.", RED))
+            return
+            
+        # 4. İpuçları
+        print(colorize("\n💡 İpuçları Girin (Varsa, bitirmek için yeni satırda 'END' yazın):", BOLD))
+        tips_lines = []
+        while True:
+            line = input()
+            if line.strip() == 'END':
+                break
+            tips_lines.append(line)
+        tips_content = '\n'.join(tips_lines).strip()
+        
+        # Markdown Dosya İçeriğini Oluştur
+        md_content = f"# {title}\n\n"
+        if description:
+            md_content += f"**Açıklama:** {description}\n"
+        if model:
+            md_content += f"**Model:** {model}\n"
+        md_content += f"**Kategori:** {category.capitalize()}\n\n"
+        
+        md_content += "## Prompt\n\n"
+        for line in prompt_content.split('\n'):
+            md_content += f"> {line}\n"
+            
+        if tips_content:
+            md_content += "\n## İpuçları\n"
+            for line in tips_content.split('\n'):
+                stripped = line.strip()
+                if stripped:
+                    if stripped.startswith('*') or stripped.startswith('-'):
+                        md_content += f"{line}\n"
+                    else:
+                        md_content += f"* {line}\n"
+                else:
+                    md_content += "\n"
+        
+        # Dosya adını belirle ve kaydet
+        file_name = slugify(title) + ".md"
+        category_dir = os.path.join(root_dir, 'prompts', category)
+        if not os.path.exists(category_dir):
+            os.makedirs(category_dir)
+            
+        file_path = os.path.join(category_dir, file_name)
+        with open(file_path, 'w', encoding='utf-8') as f:
+            f.write(md_content)
+            
+        print(colorize(f"\n🏆 Prompt başarıyla oluşturuldu: {file_path}", BOLD + GREEN))
+        
+        # Web verilerini otomatik güncelle
+        build_web(root_dir)
+        
+    except KeyboardInterrupt:
+        print(colorize("\n\nİşlem kullanıcı tarafından iptal edildi.", YELLOW))
+
+def export_prompt_to_file(prompt_info):
+    """Bir promptun değişkenlerini doldurup dosyaya kaydeder."""
+    try:
+        with open(prompt_info['path'], 'r', encoding='utf-8') as f:
+            content = f.read()
+            
+        print(colorize(f"\n💾 Prompt Dışa Aktarma: {prompt_info['title']}", BOLD + CYAN))
+        
+        # Değişkenleri doldur
+        updated_content, _ = process_prompt_variables(content)
+        prompt_text = extract_raw_prompt(updated_content)
+        
+        # Varsayılan dosya adı oluştur
+        default_name = slugify(prompt_info['title']) + "_output.txt"
+        file_path = input(f"\nDosya kaydetme yolu [{default_name}]: ").strip()
+        if not file_path:
+            file_path = default_name
+            
+        with open(file_path, 'w', encoding='utf-8') as f:
+            f.write(prompt_text)
+            
+        print(colorize(f"\n✨ Başarıyla kaydedildi: {os.path.abspath(file_path)}", BOLD + GREEN))
+    except Exception as e:
+        print(colorize(f"Dışa aktarma hatası: {e}", RED))
+
 def display_menu(prompts):
     """Ana interaktif menüyü gösterir."""
     print("\n" + colorize("--- 🤖 PROMPT ENGINEERING YÖNETİCİSİ ---", BOLD + GREEN))
@@ -238,6 +457,9 @@ def display_menu(prompts):
             
     print("\n" + "-" * 30)
     print(colorize("A", BOLD + YELLOW) + ": Promptlarda Ara")
+    print(colorize("Y", BOLD + YELLOW) + ": Yeni Prompt Oluştur")
+    print(colorize("W", BOLD + YELLOW) + ": Web Verilerini Derle")
+    print(colorize("D", BOLD + YELLOW) + ": Promptu Dosyaya Kaydet")
     print(colorize("0", BOLD + RED) + ": Çıkış")
     return input("\nBir seçim yapın: ").strip()
 
@@ -271,6 +493,26 @@ def interactive_loop(root_dir):
                         show_prompt_detail(results[s_idx])
             continue
             
+        if choice.lower() == 'y':
+            create_prompt_interactively(root_dir)
+            continue
+            
+        if choice.lower() == 'w':
+            build_web(root_dir)
+            input("\nDevam etmek için Enter'a basın...")
+            continue
+            
+        if choice.lower() == 'd':
+            sel = input("\nDışa aktarmak istediğiniz prompt numarasını girin: ").strip()
+            if sel.isdigit():
+                idx = int(sel) - 1
+                if 0 <= idx < len(prompts):
+                    export_prompt_to_file(prompts[idx])
+                else:
+                    print(colorize("\nGeçersiz numara!", RED))
+            input("\nDevam etmek için Enter'a basın...")
+            continue
+            
         if choice.isdigit():
             idx = int(choice) - 1
             if 0 <= idx < len(prompts):
@@ -290,6 +532,9 @@ def main():
     parser.add_argument('--search', type=str, help="Promptlar arasında arama yapar.")
     parser.add_argument('--info', type=int, help="Belirtilen indeksteki promptun detayını gösterir.")
     parser.add_argument('--copy', type=int, help="Belirtilen indeksteki promptu doğrudan kopyalar (değişken sormaz).")
+    parser.add_argument('--create', action='store_true', help="İnteraktif olarak yeni bir prompt oluşturur.")
+    parser.add_argument('--build-web', action='store_true', help="Tüm promptları web arayüzü için derler.")
+    parser.add_argument('--export', type=int, help="Belirtilen indeksteki promptun değişkenlerini doldurup dosyaya kaydeder.")
     
     args = parser.parse_args()
     prompts = list_prompts(root_dir)
@@ -304,7 +549,6 @@ def main():
         results = search_prompts(prompts, args.search)
         print(f"\n--- '{args.search}' Arama Sonuçları ({len(results)} adet) ---")
         for idx, r in enumerate(results):
-            # find original index in prompts
             orig_idx = prompts.index(r) + 1
             print(f"Indeks {orig_idx}: [{r['category'].upper()}] {r['title']} ({r['file_name']})")
         sys.exit(0)
@@ -332,6 +576,22 @@ def main():
                 print(f"Hata: {e}")
         else:
             print(f"Hata: Geçersiz indeks {args.copy}.")
+        sys.exit(0)
+        
+    if args.create:
+        create_prompt_interactively(root_dir)
+        sys.exit(0)
+        
+    if args.build_web:
+        build_web(root_dir)
+        sys.exit(0)
+        
+    if args.export is not None:
+        idx = args.export - 1
+        if 0 <= idx < len(prompts):
+            export_prompt_to_file(prompts[idx])
+        else:
+            print(f"Hata: Geçersiz indeks {args.export}.")
         sys.exit(0)
         
     # Argüman girilmediyse interaktif moda geç

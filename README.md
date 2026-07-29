@@ -83,12 +83,15 @@ graph TD
 
 ## 🛠️ Gelişmiş Prompt Yöneticisi (CLI Araçları)
 
-Bu depoda promptlarınızı kolayca yönetmenizi ve kopyalamanızı sağlayacak gelişmiş bir terminal aracı bulunur.
+Bu depoda promptlarınızı kolayca yönetmenizi, yeni şablonlar eklemenizi ve değişken doldurarak kopyalamanızı / kaydetmenizi sağlayacak gelişmiş bir terminal aracı bulunur.
 
 ### `tools/prompt_manager.py` Özellikleri
 - **Kategorize Listeleme**: Tüm prompt şablonlarını düzenli bir şekilde listeler.
 - **Detaylı Arama**: Başlık, açıklama ve hatta prompt içeriği içinde kelime bazlı arama yapma imkanı sağlar.
 - **Dinamik Değişken Doldurma (Variable Replacement)**: Prompt içindeki `[DEĞİŞKENLERİ]` tespit eder ve sizden değerlerini ister, yerlerine yazıp nihai promptu hazırlar.
+- **İnteraktif Prompt Oluşturucu (`--create`)**: Terminal üzerinden adım adım yeni bir prompt şablonu oluşturup otomatik olarak doğru kategorinin altına `.md` dosyası olarak yazar.
+- **Web Dashboard Derleyicisi (`--build-web`)**: Depodaki tüm promptları ve meta verilerini tek bir JSON yapısına derleyerek Web Kontrol Paneline aktarır.
+- **Dışa Aktarma (`--export <indeks>`)**: Değişkenlerini doldurduğunuz promptu doğrudan bir metin dosyası olarak diske kaydeder.
 - **Sıfır Bağımlılıkla Panoya Kopyalama**: Hiçbir harici kütüphane (`pyperclip` vb.) kurmanıza gerek kalmadan promptları doğrudan sistem panonuza kopyalar (Windows, macOS ve Linux uyumlu).
 - **Zengin Terminal Deneyimi**: ANSI kodları ile renkli ve kolay takip edilebilir arayüz sunar.
 - **CLI Argüman Desteği**: Hızlı işlemler için komut satırı parametrelerini destekler.
@@ -110,7 +113,32 @@ python tools/prompt_manager.py --search "python"
 
 # Belirli bir indeksteki promptu görüntüleme (örn: 3. prompt)
 python tools/prompt_manager.py --info 3
+
+# İnteraktif Yeni Prompt Oluşturma
+python tools/prompt_manager.py --create
+
+# Değişkenleri doldurup dışa aktarma (örn: 5. prompt)
+python tools/prompt_manager.py --export 5
+
+# Web Dashboard verilerini güncelleme (Derleme)
+python tools/prompt_manager.py --build-web
 ```
+
+---
+
+## 🌐 Web Kontrol Paneli (Web Dashboard)
+
+Promptlarınızı tarayıcı üzerinden görsel ve interaktif olarak yönetmek, filtrelemek ve anında kullanmak için geliştirilmiş modern bir **Web Kontrol Paneli** bulunmaktadır.
+
+### Özellikler
+- **Modern Arayüz**: Glassmorphism efektleri ve neon renk geçişleriyle tasarlanmış modern koyu/açık tema desteği.
+- **Dinamik Form Oluşturucu**: Seçilen prompttaki `[DEĞİŞKENLERİ]` otomatik okuyarak form girdilerine dönüştürür. Girdileri doldurdukça prompt çıktısını **canlı olarak** günceller.
+- **Tek Tıkla Kopyalama & İndirme**: Oluşan nihai promptu anında panoya kopyalayabilir veya `.txt` dosyası olarak indirebilirsiniz.
+- **Kategori ve Arama Filtreleri**: Kelime bazlı canlı arama ve kategorilere göre hızlı filtreleme.
+- **Sıfır Sunucu Gereksinimi**: Tamamen statik çalışır, yerel olarak `web/index.html` dosyasını tarayıcınızda açmanız yeterlidir.
+
+> [!TIP]
+> Depoya yeni promptlar eklediğinizde web arayüzünün güncellenmesi için `python tools/prompt_manager.py --build-web` komutunu çalıştırmanız yeterlidir.
 
 ---
 
