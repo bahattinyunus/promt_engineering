@@ -151,3 +151,7 @@ Prompt'larınızı nasıl göndereceğinizle ilgili detaylar için [CONTRIBUTING
 ## 📄 Lisans
 
 Bu proje MIT Lisansı ile lisanslanmıştır - detaylar için [LICENSE](LICENSE) dosyasına bakın.
+
+<p align="center">
+  <sub>Design by <strong>Arat Dynamics</strong></sub>
+</p>
